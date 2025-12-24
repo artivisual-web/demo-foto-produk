@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Artivisual Studio - AI Product Photography</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        slate: {
+                            50: '#f8fafc',
+                            100: '#f1f5f9',
+                            200: '#e2e8f0',
+                            300: '#cbd5e1',
+                            400: '#94a3b8',
+                            500: '#64748b',
+                            600: '#475569',
+                            700: '#334155',
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        },
+                        indigo: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        .dark ::-webkit-scrollbar-thumb {
+            background: #475569; 
+        }
+        .dark ::-webkit-scrollbar-thumb:hover {
+            background: #64748b; 
+        }
+    </style>
+</head>
+<body class="bg-slate-50 dark:bg-slate-900 transition-colors duration-300">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+        
+        // --- ICONS (Inline SVG to avoid external dependency errors) ---
+        const IconBase = ({ children, className, ...props }) => (
+            <svg 
+                xmlns="http://www.w3.org/2000/svg" 
+                width="24" 
+                height="24" 
+                viewBox="0 0 24 24" 
+                fill="none" 
+                stroke="currentColor" 
+                strokeWidth="2" 
+                strokeLinecap="round" 
+                strokeLinejoin="round" 
+                className={className} 
+                {...props}
+            >
+                {children}
+            </svg>
+        );
+
+        const Sparkles = (props) => (
+            <IconBase {...props}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/><path d="M5 3 4 6 1 7 4 8 5 11 6 8 9 7 6 6 5 3Z"/></IconBase>
+        );
+        const Download = (props) => (
+            <IconBase {...props}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" x2="12" y1="15" y2="3"/></IconBase>
+        );
+        const RefreshCw = (props) => (
+            <IconBase {...props}><path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16"/><path d="M8 16H3v5"/></IconBase>
+        );
+        const Sun = (props) => (
+            <IconBase {...props}><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></IconBase>
+        );
+        const Moon = (props) => (
+            <IconBase {...props}><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></IconBase>
+        );
+        const ImageIcon = (props) => (
+            <IconBase {...props}><rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></IconBase>
+        );
+        const X = (props) => (
+            <IconBase {...props}><path d="M18 6 6 18"/><path d="m6 6 12 12"/></IconBase>
+        );
+        const CheckCircle2 = (props) => (
+            <IconBase {...props}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></IconBase>
+        );
+
+
+        // --- CONSTANTS & TYPES EQUIVALENTS ---
+
+        const ProductStyle = {
+            MINIMALIST: 'Minimalis (Modern, Clean)',
+            LIFESTYLE: 'Lifestyle Photography (Natural, Contextual)',
+            FLAT_LAY: 'Flat Lay (Top down, Organized)',
+            CREATIVE_MOODY: 'Creative & Moody (Dramatic)'
+        };
+
+        const AspectRatio = {
+            PORTRAIT: '3:4',
+            LANDSCAPE: '16:9',
+            SQUARE: '1:1',
+            PORTRAIT_9_16: '9:16'
+        };
+
+        // --- SERVICE LOGIC ---
+
+        const apiKey = ""; // API Key handled by runtime environment
+
+        const getStylePrompt = (style) => {
+            switch (style) {
+                case ProductStyle.MINIMALIST:
+                    return "Professional product photography, minimalist style, clean solid background, soft lighting, modern aesthetic, high detailed, 8k resolution, photorealistic.";
+                case ProductStyle.LIFESTYLE:
+                    return "Professional lifestyle product photography, placed in a realistic modern environment, depth of field, natural lighting, bokeh background, contextual setting, high detailed, 8k resolution.";
+                case ProductStyle.FLAT_LAY:
+                    return "Professional flat lay photography, top-down view, organized composition, aesthetic props related to the product, balanced spacing, soft lighting, high detailed, 8k resolution.";
+                case ProductStyle.CREATIVE_MOODY:
+                    return "Professional creative product photography, moody atmosphere, dramatic lighting, chiaroscuro effect, deep shadows, rich colors, artistic composition, cinematic look, high detailed, 8k resolution.";
+                default:
+                    return "Professional product photography, high quality.";
+            }
+        };
+
+        const generateProductPhoto = async (config) => {
+            const stylePrompt = getStylePrompt(config.style);
+            
+            // Construct prompt
+            const finalPrompt = `
+                Create a high-quality product photo based on the input image.
+                Style Description: ${stylePrompt}
+                Additional User Instructions: ${config.prompt || "Make it look professional."}
+                Ensure the product from the input image is the main focus and looks natural in the new setting.
+            `;
+
+            const url = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image-preview:generateContent?key=${apiKey}`;
+
+            const payload = {
+                contents: [{
+                    parts: [
+                        { text: finalPrompt },
+                        {
+                            inlineData: {
+                                mimeType: config.mimeType,
+                                data: config.imageBase64
+                            }
+                        }
+                    ]
+                }],
+                generationConfig: {
+                    responseModalities: ["IMAGE"],
+                }
+            };
+
+            // Exponential backoff retry logic
+            const maxRetries = 3;
+            let attempt = 0;
+            let delay = 1000;
+
+            while (attempt < maxRetries) {
+                try {
+                    const response = await fetch(url, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(payload)
+                    });
+
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        throw new Error(`API Error: ${response.status} - ${errorText}`);
+                    }
+
+                    const result = await response.json();
+                    
+                    // Extract Image
+                    const base64Image = result.candidates?.[0]?.content?.parts?.find(p => p.inlineData)?.inlineData?.data;
+                    
+                    if (base64Image) {
+                        return { imageUrl: `data:image/png;base64,${base64Image}` };
+                    } else {
+                         // Fallback check if model returned text explaining refusal
+                        const textPart = result.candidates?.[0]?.content?.parts?.find(p => p.text)?.text;
+                        if (textPart) throw new Error(`Model Refusal: ${textPart}`);
+                        throw new Error("No image generated.");
+                    }
+
+                } catch (error) {
+                    attempt++;
+                    if (attempt >= maxRetries) throw error;
+                    await new Promise(r => setTimeout(r, delay));
+                    delay *= 2;
+                }
+            }
+        };
+
+        const fileToBase64 = (file) => {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.readAsDataURL(file);
+                reader.onload = () => {
+                    if (typeof reader.result === 'string') {
+                        const base64 = reader.result.split(',')[1];
+                        resolve(base64);
+                    } else {
+                        reject(new Error("Failed to convert file to base64"));
+                    }
+                };
+                reader.onerror = error => reject(error);
+            });
+        };
+
+        // --- COMPONENTS ---
+
+        const OptionSelector = ({ title, options, selected, onSelect, labels, descriptions }) => {
+            return (
+                <div className="mb-6">
+                    <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100 mb-3 uppercase tracking-wider">{title}</h3>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                        {options.map((option) => {
+                            const isSelected = selected === option;
+                            const label = labels ? labels[option] : option;
+                            const desc = descriptions ? descriptions[option] : null;
+
+                            return (
+                                <button
+                                    key={option}
+                                    onClick={() => onSelect(option)}
+                                    className={`relative flex flex-col items-start p-4 rounded-xl border-2 transition-all text-left ${
+                                        isSelected
+                                            ? 'border-indigo-600 bg-indigo-50 dark:bg-indigo-900/30 ring-1 ring-indigo-600 dark:ring-indigo-500'
+                                            : 'border-slate-200 dark:border-slate-600 bg-white dark:bg-slate-700 hover:border-indigo-300 dark:hover:border-indigo-500 hover:shadow-sm'
+                                    }`}
+                                >
+                                    <div className="w-full flex justify-between items-start">
+                                        <span className={`text-sm font-medium ${isSelected ? 'text-indigo-900 dark:text-indigo-200' : 'text-slate-900 dark:text-slate-100'}`}>
+                                            {label}
+                                        </span>
+                                        {isSelected && (
+                                            <CheckCircle2 className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                                        )}
+                                    </div>
+                                    {desc && (
+                                        <span className={`text-xs mt-1 line-clamp-2 ${isSelected ? 'text-indigo-700 dark:text-indigo-300' : 'text-slate-500 dark:text-slate-400'}`}>
+                                            {desc}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+                </div>
+            );
+        };
+
+        const ImageUploader = ({ onImageSelect, selectedFile }) => {
+            const inputRef = useRef(null);
+            const [previewUrl, setPreviewUrl] = useState(null);
+
+            const handleFileChange = (e) => {
+                const file = e.target.files?.[0];
+                if (file) {
+                    processFile(file);
+                }
+            };
+
+            const processFile = (file) => {
+                if (file.type.startsWith('image/')) {
+                    onImageSelect(file);
+                    const url = URL.createObjectURL(file);
+                    setPreviewUrl(url);
+                } else {
+                    alert('Mohon unggah file gambar yang valid (JPG, PNG).');
+                }
+            };
+
+            const handleClear = () => {
+                onImageSelect(null);
+                setPreviewUrl(null);
+                if (inputRef.current) inputRef.current.value = '';
+            };
+
+            const handleDrop = (e) => {
+                e.preventDefault();
+                const file = e.dataTransfer.files?.[0];
+                if (file) processFile(file);
+            };
+
+            const handleDragOver = (e) => {
+                e.preventDefault();
+            };
+
+            if (selectedFile && previewUrl) {
+                return (
+                    <div className="relative w-full h-64 bg-slate-100 dark:bg-slate-700 rounded-xl overflow-hidden border border-slate-200 dark:border-slate-600 group">
+                        <img 
+                            src={previewUrl} 
+                            alt="Preview" 
+                            className="w-full h-full object-contain p-4" 
+                        />
+                        <button
+                            onClick={handleClear}
+                            className="absolute top-2 right-2 p-2 bg-white/80 dark:bg-black/50 hover:bg-red-50 dark:hover:bg-red-900/50 text-slate-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 rounded-full shadow-sm transition-all opacity-0 group-hover:opacity-100"
+                        >
+                            <X className="w-5 h-5" />
+                        </button>
+                        <div className="absolute bottom-0 left-0 right-0 bg-black/50 text-white text-xs py-1 px-3 truncate">
+                            {selectedFile.name}
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div
+                    onClick={() => inputRef.current?.click()}
+                    onDrop={handleDrop}
+                    onDragOver={handleDragOver}
+                    className="w-full h-64 border-2 border-dashed border-slate-300 dark:border-slate-600 rounded-xl flex flex-col items-center justify-center cursor-pointer hover:border-indigo-500 dark:hover:border-indigo-400 hover:bg-indigo-50/30 dark:hover:bg-indigo-900/20 transition-all group"
+                >
+                    <div className="p-4 bg-indigo-50 dark:bg-slate-700 rounded-full mb-3 group-hover:scale-110 transition-transform">
+                        <ImageIcon className="w-8 h-8 text-indigo-600 dark:text-indigo-400" />
+                    </div>
+                    <p className="text-sm font-medium text-slate-700 dark:text-slate-300">Klik untuk upload atau drag & drop</p>
+                    <p className="text-xs text-slate-400 dark:text-slate-500 mt-1">PNG, JPG up to 5MB</p>
+                    <input
+                        ref={inputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileChange}
+                        className="hidden"
+                    />
+                </div>
+            );
+        };
+
+        const App = () => {
+            const [selectedFile, setSelectedFile] = useState(null);
+            const [prompt, setPrompt] = useState('');
+            const [selectedStyle, setSelectedStyle] = useState(ProductStyle.MINIMALIST);
+            const [selectedRatio, setSelectedRatio] = useState(AspectRatio.PORTRAIT);
+            
+            const [generatedImage, setGeneratedImage] = useState(null);
+            const [isLoading, setIsLoading] = useState(false);
+            const [error, setError] = useState(null);
+            
+            const [isDarkMode, setIsDarkMode] = useState(false);
+
+            useEffect(() => {
+                if (isDarkMode) {
+                    document.documentElement.classList.add('dark');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                }
+            }, [isDarkMode]);
+
+            const toggleTheme = () => {
+                setIsDarkMode(!isDarkMode);
+            };
+
+            const handleGenerate = async () => {
+                if (!selectedFile) {
+                    setError("Silakan upload foto produk terlebih dahulu.");
+                    return;
+                }
+
+                setIsLoading(true);
+                setError(null);
+                setGeneratedImage(null);
+
+                try {
+                    const base64 = await fileToBase64(selectedFile);
+                    
+                    const config = {
+                        prompt,
+                        style: selectedStyle,
+                        ratio: selectedRatio,
+                        imageBase64: base64,
+                        mimeType: selectedFile.type,
+                    };
+
+                    const result = await generateProductPhoto(config);
+                    setGeneratedImage(result.imageUrl);
+                } catch (err) {
+                    console.error(err);
+                    setError(err.message || "Terjadi kesalahan saat membuat foto.");
+                } finally {
+                    setIsLoading(false);
+                }
+            };
+
+            const styleLabels = {
+                [ProductStyle.MINIMALIST]: "Minimalis",
+                [ProductStyle.LIFESTYLE]: "Lifestyle",
+                [ProductStyle.FLAT_LAY]: "Flat Lay",
+                [ProductStyle.CREATIVE_MOODY]: "Creative & Moody"
+            };
+
+            const styleDescriptions = {
+                [ProductStyle.MINIMALIST]: "Tampilan bersih, modern, latar belakang solid atau sederhana.",
+                [ProductStyle.LIFESTYLE]: "Produk dalam konteks penggunaan nyata, natural.",
+                [ProductStyle.FLAT_LAY]: "Foto dari atas, komposisi terorganisir dengan properti estetik.",
+                [ProductStyle.CREATIVE_MOODY]: "Pencahayaan dramatis, kontras tinggi, nuansa artistik dan emosional."
+            };
+
+            const ratioLabels = {
+                [AspectRatio.PORTRAIT]: "Portrait (3:4)",
+                [AspectRatio.LANDSCAPE]: "Landscape (16:9)",
+                [AspectRatio.SQUARE]: "Square (1:1)",
+                [AspectRatio.PORTRAIT_9_16]: "Portrait (9:16)"
+            };
+
+            return (
+                <div className="min-h-screen bg-slate-50 dark:bg-slate-900 pb-20 transition-colors duration-300 font-sans">
+                    {/* Header */}
+                    <header className="bg-white dark:bg-slate-800 border-b border-slate-200 dark:border-slate-700 sticky top-0 z-30 transition-colors duration-300">
+                        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+                            <div className="flex items-center gap-2">
+                                <div className="bg-indigo-600 p-2 rounded-lg">
+                                    <Sparkles className="w-5 h-5 text-white" />
+                                </div>
+                                <h1 className="text-xl font-bold text-slate-900 dark:text-white">Artivisual Studio</h1>
+                            </div>
+                            <div className="flex items-center gap-4">
+                                <div className="text-sm font-medium text-slate-500 dark:text-slate-400 hidden sm:block">
+                                    Powered by Gemini
+                                </div>
+                                <button 
+                                    onClick={toggleTheme}
+                                    className="p-2 rounded-full hover:bg-slate-100 dark:hover:bg-slate-700 text-slate-500 dark:text-slate-400 transition-colors"
+                                    aria-label="Toggle Dark Mode"
+                                >
+                                    {isDarkMode ? (
+                                        <Sun className="w-6 h-6 text-yellow-500" />
+                                    ) : (
+                                        <Moon className="w-6 h-6 text-slate-600" />
+                                    )}
+                                </button>
+                            </div>
+                        </div>
+                    </header>
+
+                    <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12">
+                            
+                            {/* Left Column: Controls */}
+                            <div className="lg:col-span-5 space-y-8">
+                                
+                                {/* 1. Upload Section */}
+                                <section className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 transition-colors duration-300">
+                                    <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
+                                        <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold">1</span>
+                                        Upload Produk
+                                    </h2>
+                                    <ImageUploader 
+                                        selectedFile={selectedFile} 
+                                        onImageSelect={setSelectedFile} 
+                                    />
+                                </section>
+
+                                {/* 2. Configuration Section */}
+                                <section className="bg-white dark:bg-slate-800 p-6 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 transition-colors duration-300">
+                                    <h2 className="text-lg font-bold text-slate-900 dark:text-white mb-6 flex items-center gap-2">
+                                        <span className="flex items-center justify-center w-6 h-6 rounded-full bg-slate-100 dark:bg-slate-700 text-slate-600 dark:text-slate-300 text-xs font-bold">2</span>
+                                        Konfigurasi
+                                    </h2>
+
+                                    <OptionSelector
+                                        title="Gaya Foto"
+                                        options={Object.values(ProductStyle)}
+                                        selected={selectedStyle}
+                                        onSelect={setSelectedStyle}
+                                        labels={styleLabels}
+                                        descriptions={styleDescriptions}
+                                    />
+
+                                    <OptionSelector
+                                        title="Resolusi / Aspect Ratio"
+                                        options={Object.values(AspectRatio)}
+                                        selected={selectedRatio}
+                                        onSelect={setSelectedRatio}
+                                        labels={ratioLabels}
+                                    />
+
+                                    <div className="mt-6">
+                                        <label className="block text-sm font-semibold text-slate-900 dark:text-slate-100 mb-2 uppercase tracking-wider">
+                                            Deskripsi Tambahan (Opsional)
+                                        </label>
+                                        <textarea
+                                            className="w-full rounded-xl border-2 border-slate-200 dark:border-slate-600 dark:bg-slate-900 dark:text-white focus:border-indigo-500 focus:ring-indigo-500 text-slate-900 text-sm p-3 min-h-[100px] transition-colors outline-none"
+                                            placeholder="Contoh: Tambahkan hiasan bunga di samping produk, nuansa warna pastel..."
+                                            value={prompt}
+                                            onChange={(e) => setPrompt(e.target.value)}
+                                        />
+                                    </div>
+                                </section>
+
+                                {/* Generate Button */}
+                                <div className="sticky bottom-4 z-20 lg:static">
+                                    <button
+                                        onClick={handleGenerate}
+                                        disabled={isLoading || !selectedFile}
+                                        className={`w-full flex items-center justify-center gap-2 py-4 px-6 rounded-xl font-bold text-lg shadow-lg transition-all ${
+                                            isLoading || !selectedFile
+                                                ? 'bg-slate-300 dark:bg-slate-700 text-slate-500 dark:text-slate-400 cursor-not-allowed'
+                                                : 'bg-indigo-600 hover:bg-indigo-700 text-white shadow-indigo-200 dark:shadow-none hover:shadow-indigo-300'
+                                        }`}
+                                    >
+                                        {isLoading ? (
+                                            <>
+                                                <RefreshCw className="w-6 h-6 animate-spin" />
+                                                Sedang Memproses...
+                                            </>
+                                        ) : (
+                                            <>
+                                                <Sparkles className="w-6 h-6" />
+                                                Generate Foto
+                                            </>
+                                        )}
+                                    </button>
+                                    {error && (
+                                        <div className="mt-3 p-3 bg-red-50 dark:bg-red-900/20 text-red-600 dark:text-red-400 text-sm rounded-lg border border-red-100 dark:border-red-900/50 text-center">
+                                            {error}
+                                        </div>
+                                    )}
+                                </div>
+                            </div>
+
+                            {/* Right Column: Preview */}
+                            <div className="lg:col-span-7">
+                                <section className="bg-white dark:bg-slate-800 rounded-2xl shadow-sm border border-slate-100 dark:border-slate-700 h-full min-h-[500px] flex flex-col overflow-hidden relative transition-colors duration-300">
+                                    <div className="p-4 border-b border-slate-100 dark:border-slate-700 flex justify-between items-center bg-slate-50/50 dark:bg-slate-800/50">
+                                        <h2 className="font-bold text-slate-900 dark:text-white">Hasil Foto</h2>
+                                        {generatedImage && (
+                                            <a 
+                                                href={generatedImage} 
+                                                download="generated-product.png"
+                                                className="flex items-center gap-2 px-3 py-1.5 bg-white dark:bg-slate-700 border border-slate-200 dark:border-slate-600 rounded-lg text-sm font-medium text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-600 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
+                                            >
+                                                <Download className="w-4 h-4" />
+                                                Download
+                                            </a>
+                                        )}
+                                    </div>
+                                    
+                                    <div className="flex-1 bg-slate-50 dark:bg-slate-900 flex items-center justify-center p-6 relative transition-colors duration-300">
+                                        {/* Background Pattern */}
+                                        <div className="absolute inset-0 opacity-[0.03] dark:opacity-[0.05]" 
+                                            style={{backgroundImage: 'radial-gradient(#4f46e5 1px, transparent 1px)', backgroundSize: '24px 24px'}}>
+                                        </div>
+
+                                        {isLoading ? (
+                                            <div className="flex flex-col items-center justify-center z-10 text-center max-w-sm">
+                                                <div className="relative mb-6">
+                                                    <div className="w-20 h-20 border-4 border-indigo-100 dark:border-indigo-900 border-t-indigo-600 rounded-full animate-spin"></div>
+                                                    <div className="absolute inset-0 flex items-center justify-center">
+                                                        <Sparkles className="w-8 h-8 text-indigo-600 animate-pulse" />
+                                                    </div>
+                                                </div>
+                                                <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-2">AI Sedang Bekerja</h3>
+                                                <p className="text-slate-500 dark:text-slate-400">Menganalisis produk Anda, menyusun komposisi, dan menerapkan pencahayaan...</p>
+                                            </div>
+                                        ) : generatedImage ? (
+                                            <div className="relative w-full h-full flex items-center justify-center z-10">
+                                                <img 
+                                                    src={generatedImage} 
+                                                    alt="Generated Product" 
+                                                    className="max-w-full max-h-[800px] object-contain rounded-lg shadow-2xl"
+                                                />
+                                            </div>
+                                        ) : (
+                                            <div className="text-center text-slate-400 dark:text-slate-500 z-10">
+                                                <div className="w-20 h-20 bg-slate-100 dark:bg-slate-800 rounded-full flex items-center justify-center mx-auto mb-4">
+                                                    <Sparkles className="w-10 h-10 text-slate-300 dark:text-slate-600" />
+                                                </div>
+                                                <p className="font-medium text-slate-600 dark:text-slate-400">Hasil foto akan muncul di sini</p>
+                                                <p className="text-sm mt-1">Upload produk dan klik Generate untuk memulai</p>
+                                            </div>
+                                        )}
+                                    </div>
+                                </section>
+                            </div>
+
+                        </div>
+                    </main>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
